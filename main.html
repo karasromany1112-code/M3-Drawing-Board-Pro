@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>M3 Drawing Board Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded" rel="stylesheet">
+    <style>
+        :root {
+            --md-sys-color-primary: #A2F9AC;
+            --md-sys-color-on-primary: #003912;
+            --md-sys-color-primary-container: #00531D;
+            --md-sys-color-on-primary-container: #A2F9AC;
+            --md-sys-color-surface: #1A1C19;
+            --md-sys-color-on-surface: #E2E3DD;
+            --md-sys-color-surface-container: #232622;
+            --md-sys-color-outline: #8B9389;
+            --md-sys-color-error: #FFB4AB;
+            --shadow-elevation-3: 0 8px 24px rgba(0, 0, 0, 0.5);
+            --canvas-bg: #1A1C19;
+        }
+
+        [data-theme="light"] {
+            --md-sys-color-primary: #006D29;
+            --md-sys-color-on-primary: #FFFFFF;
+            --md-sys-color-primary-container: #A2F9AC;
+            --md-sys-color-on-primary-container: #002106;
+            --md-sys-color-surface: #F7FBF2;
+            --md-sys-color-on-surface: #1A1C19;
+            --md-sys-color-surface-container: #EEEEEE;
+            --md-sys-color-outline: #717970;
+            --md-sys-color-error: #BA1A1A;
+            --shadow-elevation-3: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --canvas-bg: #FFFFFF;
+        }
+
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            background-color: var(--md-sys-color-surface);
+            color: var(--md-sys-color-on-surface);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            overflow: hidden;
+            overscroll-behavior: none;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            touch-action: none;
+            background-color: var(--canvas-bg);
+            transition: background-color 0.3s ease;
+        }
+
+        .top-controls {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 150;
+            display: flex;
+            gap: 8px;
+        }
+
+        /* This container will hide/show the theme toggle specifically */
+        .theme-container {
+            display: flex;
+            transition: transform 0.4s ease, opacity 0.3s ease;
+        }
+
+        .theme-container.hidden {
+            transform: translateX(-20px);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .m3-btn-fixed {
+            background: var(--md-sys-color-surface-container);
+            box-shadow: var(--shadow-elevation-3);
+        }
+
+        .toolbar {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--md-sys-color-surface-container);
+            padding: 12px 20px;
+            border-radius: 40px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            box-shadow: var(--shadow-elevation-3);
+            z-index: 100;
+            border: 1px solid rgba(128, 128, 128, 0.1);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+        }
+
+        .toolbar.hidden {
+            transform: translateX(-50%) translateY(120px);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .m3-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 100%;
+            border: none;
+            background: transparent;
+            color: var(--md-sys-color-on-surface);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all .2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .m3-btn:active {
+            transform: scale(0.9);
+        }
+
+        .m3-btn.active {
+            background: var(--md-sys-color-primary-container);
+            color: var(--md-sys-color-on-primary-container);
+        }
+
+        input[type="color"] {
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            width: 32px;
+            height: 32px;
+            background-color: transparent;
+            border: 2px solid var(--md-sys-color-outline);
+            border-radius: 50%;
+            cursor: pointer;
+            overflow: hidden;
+            padding: 0;
+        }
+
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+
+        input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-radius: 50%;
+        }
+
+        input[type="color"]::-moz-color-swatch {
+            border: none;
+            border-radius: 50%;
+        }
+
+        .seek-card {
+            position: absolute;
+            bottom: 96px;
+            left: 50%;
+            transform: translateX(-50%) translateY(12px);
+            background: var(--md-sys-color-surface-container);
+            padding: 16px 20px;
+            border-radius: 24px;
+            box-shadow: var(--shadow-elevation-3);
+            opacity: 0;
+            pointer-events: none;
+            transition: all .4s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            border: 1px solid rgba(128, 128, 128, 0.1);
+        }
+
+        .seek-card.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+            pointer-events: auto;
+        }
+
+        .seek-card input[type=range] {
+            accent-color: var(--md-sys-color-primary);
+            width: 160px;
+        }
+
+        .seek-label {
+            font-size: 12px;
+            text-align: center;
+            color: var(--md-sys-color-primary);
+            font-weight: 600;
+        }
+
+        .dialog-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 200;
+            backdrop-filter: blur(2px);
+        }
+
+        .dialog-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .dialog {
+            background: var(--md-sys-color-surface-container);
+            width: 320px;
+            border-radius: 28px;
+            padding: 24px;
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+            color: var(--md-sys-color-on-surface);
+        }
+
+        .dialog-overlay.show .dialog {
+            transform: translateY(0);
+        }
+
+        .dialog-title {
+            font-size: 24px;
+            margin-bottom: 12px;
+        }
+
+        .dialog-input {
+            width: 100%;
+            padding: 12px 16px;
+            background: transparent;
+            border: 1px solid var(--md-sys-color-outline);
+            border-radius: 8px;
+            color: var(--md-sys-color-on-surface);
+            margin: 16px 0;
+            box-sizing: border-box;
+        }
+
+        .preview-box {
+            width: 100%;
+            height: 120px;
+            background: #eee;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 1px solid var(--md-sys-color-outline);
+        }
+
+        .preview-box img {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .btn-link {
+            padding: 10px 16px;
+            border: none;
+            background: none;
+            color: var(--md-sys-color-primary);
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="top-controls">
+        <button class="m3-btn m3-btn-fixed" id="visibilityToggle">
+            <span class="material-symbols-rounded">visibility</span>
+        </button>
+        <div class="theme-container" id="themeContainer">
+            <button class="m3-btn m3-btn-fixed theme-toggle" id="themeToggle">
+                <span class="material-symbols-rounded">dark_mode</span>
+            </button>
+        </div>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <div class="toolbar" id="mainToolbar">
+        <button class="m3-btn" id="undo"><span class="material-symbols-rounded">undo</span></button>
+        <button class="m3-btn" id="redo"><span class="material-symbols-rounded">redo</span></button>
+
+        <input type="color" id="colorPicker" value="#86DC92">
+
+        <button class="m3-btn" id="eraser"><span class="material-symbols-rounded">ink_eraser</span></button>
+        <button class="m3-btn" id="brush"><span class="material-symbols-rounded">brush</span></button>
+        <button class="m3-btn" id="lineTool"><span class="material-symbols-rounded">horizontal_rule</span></button>
+
+        <button class="m3-btn" id="hoverBtn"><span class="material-symbols-rounded">mouse</span></button>
+        <button class="m3-btn" id="bgBtn"><span class="material-symbols-rounded">format_color_fill</span></button>
+        <button class="m3-btn" id="clearBtn"><span class="material-symbols-rounded">delete</span></button>
+        <button class="m3-btn" id="downloadBtn"><span class="material-symbols-rounded">download</span></button>
+
+        <div class="seek-card" id="seekCard">
+            <span class="seek-label" id="sizeLabel">Size: 5px</span>
+            <input type="range" id="sizeSlider" min="1" max="80" value="5">
+        </div>
+    </div>
+
+    <div class="dialog-overlay" id="bgOverlay">
+        <div class="dialog">
+            <div class="dialog-title">Fill Background</div>
+            <div style="display: flex; justify-content: center; margin: 20px 0;">
+                <input type="color" id="bgColorInput" value="#1A1C19" style="width: 80px; height: 80px;">
+            </div>
+            <div class="actions">
+                <button class="btn-link" onclick="closeDialog('bgOverlay')">Cancel</button>
+                <button class="btn-link" id="applyBg">Apply Fill</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="dialog-overlay" id="clearOverlay">
+        <div class="dialog">
+            <div class="dialog-title">Clear all?</div>
+            <div style="margin-bottom: 24px; opacity: 0.8;">This will permanently delete your current drawing and reset
+                the canvas.</div>
+            <div class="actions">
+                <button class="btn-link" onclick="closeDialog('clearOverlay')">Cancel</button>
+                <button class="btn-link" onclick="clearCanvas()"
+                    style="color: var(--md-sys-color-error);">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="dialog-overlay" id="downloadOverlay">
+        <div class="dialog">
+            <div class="dialog-title">Save Drawing</div>
+            <div class="preview-box"><img id="previewImg" src=""></div>
+            <input type="text" id="fileName" class="dialog-input" placeholder="File name...">
+            <div style="display: flex; gap: 16px; margin-bottom: 16px;">
+                <label><input type="radio" name="fmt" value="png" checked> PNG</label>
+                <label><input type="radio" name="fmt" value="jpeg"> JPEG</label>
+            </div>
+            <div class="actions">
+                <button class="btn-link" onclick="closeDialog('downloadOverlay')">Cancel</button>
+                <button class="btn-link" id="confirmDownload">Download</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let history = [], historyStep = -1;
+        let drawing = false, activeTool = 'brush', hoverMode = false;
+        let brushSize = 5, eraserSize = 20, currentColor = '#86DC92';
+        let seekTimer, startX, startY, snapshot;
+
+        function init() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            const savedTheme = localStorage.getItem('m3-theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            document.getElementById('themeToggle').querySelector('span').innerText = savedTheme === 'light' ? 'light_mode' : 'dark_mode';
+
+            const savedImage = localStorage.getItem('m3-canvas-data');
+            const savedBg = localStorage.getItem('m3-canvas-bg');
+
+            if (savedBg) {
+                canvas.style.backgroundColor = savedBg;
+            } else {
+                canvas.style.backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--canvas-bg').trim();
+            }
+
+            if (savedImage) {
+                const img = new Image();
+                img.onload = () => {
+                    ctx.drawImage(img, 0, 0);
+                    saveState(false);
+                };
+                img.src = savedImage;
+            } else {
+                saveState();
+            }
+            setTool('brush');
+        }
+
+        // --- FIXED VISIBILITY LOGIC ---
+        const visibilityBtn = document.getElementById('visibilityToggle');
+        const mainToolbar = document.getElementById('mainToolbar');
+        const themeContainer = document.getElementById('themeContainer');
+        let isToolbarVisible = true;
+
+        visibilityBtn.onclick = () => {
+            isToolbarVisible = !isToolbarVisible;
+            mainToolbar.classList.toggle('hidden', !isToolbarVisible);
+            themeContainer.classList.toggle('hidden', !isToolbarVisible);
+            visibilityBtn.querySelector('span').innerText = isToolbarVisible ? 'visibility' : 'visibility_off';
+            visibilityBtn.classList.toggle('active', !isToolbarVisible);
+        };
+
+        // Theme Toggle
+        document.getElementById('themeToggle').onclick = () => {
+            const isCurrentlyLight = document.documentElement.getAttribute('data-theme') === 'light';
+            const nextTheme = isCurrentlyLight ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', nextTheme);
+            localStorage.setItem('m3-theme', nextTheme);
+            document.getElementById('themeToggle').querySelector('span').innerText = nextTheme === 'light' ? 'light_mode' : 'dark_mode';
+
+            if (!localStorage.getItem('m3-canvas-bg-manual')) {
+                const newBg = getComputedStyle(document.documentElement).getPropertyValue('--canvas-bg').trim();
+                canvas.style.backgroundColor = newBg;
+                saveState();
+            }
+        };
+
+        function showSeekCard() {
+            const card = document.getElementById('seekCard');
+            card.classList.add('show');
+            clearTimeout(seekTimer);
+            seekTimer = setTimeout(() => card.classList.remove('show'), 3000);
+        }
+
+        function saveState(shouldSyncLocal = true) {
+            history = history.slice(0, historyStep + 1);
+            const dataUrl = canvas.toDataURL();
+            const bg = canvas.style.backgroundColor;
+            history.push({ img: dataUrl, bg: bg });
+            historyStep++;
+            if (shouldSyncLocal) {
+                localStorage.setItem('m3-canvas-data', dataUrl);
+                localStorage.setItem('m3-canvas-bg', bg);
+            }
+        }
+
+        function restore(step) {
+            const state = history[step];
+            const img = new Image();
+            img.onload = () => {
+                canvas.style.backgroundColor = state.bg;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0);
+                localStorage.setItem('m3-canvas-data', state.img);
+                localStorage.setItem('m3-canvas-bg', state.bg);
+            };
+            img.src = state.img;
+        }
+
+        function setTool(tool) {
+            activeTool = tool;
+            document.getElementById('brush').classList.toggle('active', tool === 'brush');
+            document.getElementById('eraser').classList.toggle('active', tool === 'eraser');
+            document.getElementById('lineTool').classList.toggle('active', tool === 'line');
+            document.getElementById('sizeSlider').value = (tool === 'eraser') ? eraserSize : brushSize;
+            updateLabel();
+            showSeekCard();
+        }
+
+        function updateLabel() {
+            const val = document.getElementById('sizeSlider').value;
+            document.getElementById('sizeLabel').innerText = `Size: ${val}px`;
+        }
+
+        document.getElementById('bgBtn').onclick = () => {
+            document.getElementById('bgColorInput').value = canvas.style.backgroundColor;
+            document.getElementById('bgOverlay').classList.add('show');
+        }
+
+        document.getElementById('applyBg').onclick = () => {
+            const newBg = document.getElementById('bgColorInput').value;
+            canvas.style.backgroundColor = newBg;
+            localStorage.setItem('m3-canvas-bg-manual', 'true');
+            saveState();
+            closeDialog('bgOverlay');
+        };
+
+        function getXY(e) {
+            const t = e.touches ? e.touches[0] : e;
+            return { x: t.clientX, y: t.clientY };
+        }
+
+        function start(e) {
+            drawing = true;
+            const { x, y } = getXY(e);
+            if (activeTool === 'line') {
+                startX = x; startY = y;
+                snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            }
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        function move(e) {
+            if (!drawing && !hoverMode) return;
+            const { x, y } = getXY(e);
+            ctx.lineWidth = (activeTool === 'eraser') ? eraserSize : brushSize;
+            ctx.strokeStyle = (activeTool === 'eraser') ? canvas.style.backgroundColor : currentColor;
+
+            if (activeTool === 'line' && drawing) {
+                ctx.putImageData(snapshot, 0, 0);
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(x, y);
+                ctx.stroke();
+            } else if (drawing || hoverMode) {
+                ctx.lineTo(x, y);
+                ctx.stroke();
+                if (hoverMode && !drawing) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                }
+            }
+        }
+
+        function end() {
+            if (drawing) {
+                drawing = false;
+                saveState();
+            }
+        }
+
+        canvas.addEventListener('mousedown', start);
+        canvas.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', end);
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); start(e); }, { passive: false });
+        canvas.addEventListener('touchmove', (e) => { e.preventDefault(); move(e); }, { passive: false });
+        canvas.addEventListener('touchend', end);
+
+        document.getElementById('brush').onclick = () => setTool('brush');
+        document.getElementById('eraser').onclick = () => setTool('eraser');
+        document.getElementById('lineTool').onclick = () => setTool('line');
+        document.getElementById('undo').onclick = () => { if (historyStep > 0) restore(--historyStep); };
+        document.getElementById('redo').onclick = () => { if (historyStep < history.length - 1) restore(++historyStep); };
+
+        document.getElementById('sizeSlider').oninput = (e) => {
+            if (activeTool === 'eraser') eraserSize = e.target.value;
+            else brushSize = e.target.value;
+            updateLabel();
+            showSeekCard();
+        };
+
+        document.getElementById('colorPicker').oninput = (e) => {
+            currentColor = e.target.value;
+            if (activeTool === 'eraser') setTool('brush');
+        };
+
+        document.getElementById('hoverBtn').onclick = () => {
+            hoverMode = !hoverMode;
+            document.getElementById('hoverBtn').classList.toggle('active', hoverMode);
+        };
+
+        document.getElementById('clearBtn').onclick = () => {
+            document.getElementById('clearOverlay').classList.add('show');
+        };
+
+        window.clearCanvas = () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            localStorage.removeItem('m3-canvas-data');
+            localStorage.removeItem('m3-canvas-bg-manual');
+            const defaultBg = getComputedStyle(document.documentElement).getPropertyValue('--canvas-bg').trim();
+            canvas.style.backgroundColor = defaultBg;
+            saveState();
+            closeDialog('clearOverlay');
+        };
+
+        document.getElementById('downloadBtn').onclick = () => {
+            const temp = document.createElement('canvas');
+            temp.width = canvas.width; temp.height = canvas.height;
+            const tCtx = temp.getContext('2d');
+            tCtx.fillStyle = canvas.style.backgroundColor;
+            tCtx.fillRect(0, 0, temp.width, temp.height);
+            tCtx.drawImage(canvas, 0, 0);
+            document.getElementById('previewImg').src = temp.toDataURL();
+            document.getElementById('downloadOverlay').classList.add('show');
+        };
+
+        document.getElementById('confirmDownload').onclick = () => {
+            const fmt = document.querySelector('input[name="fmt"]:checked').value;
+            const name = document.getElementById('fileName').value || 'drawing';
+            const temp = document.createElement('canvas');
+            temp.width = canvas.width; temp.height = canvas.height;
+            const tCtx = temp.getContext('2d');
+            tCtx.fillStyle = canvas.style.backgroundColor;
+            tCtx.fillRect(0, 0, temp.width, temp.height);
+            tCtx.drawImage(canvas, 0, 0);
+            const link = document.createElement('a');
+            link.download = `${name}.${fmt}`;
+            link.href = temp.toDataURL(`image/${fmt}`);
+            link.click();
+            closeDialog('downloadOverlay');
+        };
+
+        window.closeDialog = (id) => document.getElementById(id).classList.remove('show');
+        window.onload = init;
+    </script>
+</body>
+
+</html>
